@@ -41,31 +41,32 @@ resource "terraform_data" "main" {
   }
 }
 
-# resource "aws_ec2_instance_state" "catalogue" {
-#   instance_id = aws_instance.catalogue.id
-#   state       = "stopped"
-#   depends_on = [terraform_data.catalogue]
-# }
-# resource "aws_ami_from_instance" "catalogue" {
-#   name               = "${local.common_name}-catalogue-${var.app_version}-${aws_instance.catalogue.id}"
-#   source_instance_id = aws_instance.catalogue.id
-#   depends_on = [aws_ec2_instance_state.catalogue]
+resource "aws_ec2_instance_state" "main" {
+  instance_id = aws_instance.main.id
+  state       = "stopped"
+  depends_on = [terraform_data.main]
+}
 
-#   tags = merge (
+resource "aws_ami_from_instance" "main" {
+  name               = "${local.common_name}-${var.app_version}-${aws_instance.catalogue.id}"
+  source_instance_id = aws_instance.main.id
+  depends_on = [aws_ec2_instance_state.main]
 
-#     {
-#         Name = "${local.common_name}-catalogue-${var.app_version}-${aws_instance.catalogue.id}"
-#     },
-#     local.common_tags
-#   )  
-# }
+  tags = merge (
 
-# resource "aws_launch_template" "catalogue" {
-#   name = "${local.common_name}-catalogue"
+    {
+        Name = "${local.common_name}-${var.app_version}-${aws_instance.catalogue.id}"
+    },
+    local.common_tags
+  )  
+}
+
+# resource "aws_launch_template" "main" {
+#   name = "${local.common_name}"
 #   image_id = aws_ami_from_instance.catalogue.id
 #   instance_initiated_shutdown_behavior = "terminate"
 #   instance_type = "t3.micro"
-#   vpc_security_group_ids = [local.catalogue_sg_id]
+#   vpc_security_group_ids = [local.sg_id]
 #   update_default_version = true
 #   tag_specifications {
 #     resource_type = "instance"
@@ -73,7 +74,7 @@ resource "terraform_data" "main" {
 #     tags = merge (
 
 #       {
-#           Name = "${local.common_name}-catalogue"
+#           Name = "${local.common_name}-${var.app_version}-${aws_instance.main.id}"
 #       },
 #       local.common_tags
 #     )
@@ -84,7 +85,7 @@ resource "terraform_data" "main" {
 #     tags = merge (
 
 #       {
-#           Name = "${local.common_name}-catalogue"
+#           Name = "${local.common_name}-${var.app_version}-${aws_instance.main.id}"
 #       },
 #       local.common_tags
 #     )  
@@ -92,8 +93,8 @@ resource "terraform_data" "main" {
 #   }
 # }
 
-# resource "aws_lb_target_group" "catalogue" {
-#   name     = "${local.common_name}-catalogur-TG"
+# resource "aws_lb_target_group" "main" {
+#   name     = "${local.common_name}-${var.component}-TG"
 #   port     = 8080
 #   protocol = "HTTP"
 #   vpc_id   = local.vpc_id
@@ -110,8 +111,8 @@ resource "terraform_data" "main" {
 #   }
 # }
 
-# resource "aws_autoscaling_group" "catalogue" {
-#   name                      = "${local.common_name}-catalogue-ASG"
+# resource "aws_autoscaling_group" "main" {
+#   name                      = "${local.common_name}-${var.component}-ASG"
 #   max_size                  = 10  
 #   min_size                  = 1
 #   health_check_grace_period = 120
@@ -119,7 +120,7 @@ resource "terraform_data" "main" {
 #   desired_capacity          = 2
 #   force_delete              = false
 #   launch_template {
-#     id      = aws_launch_template.catalogue.id
+#     id      = aws_launch_template.main.id
 #     version = "$Latest"
 #   }
 #   vpc_zone_identifier       = [local.private_subnet_id]
@@ -128,7 +129,7 @@ resource "terraform_data" "main" {
 #     min_healthy_percentage = 90
 #     max_healthy_percentage = 120
 #   }
-#   target_group_arns = [aws_lb_target_group.catalogue.arn]
+#   target_group_arns = [aws_lb_target_group.main.arn]
 
 #   instance_refresh {
 #     strategy = "Rolling"
@@ -141,7 +142,7 @@ resource "terraform_data" "main" {
 #   dynamic "tag" {
 #     for_each = merge (
 #       {
-#         Name = "${local.common_name}-catalogue"
+#         Name = "${local.common_name}-${var.component}"
 #       },
 #       local.common_tags
 #     )
@@ -162,11 +163,8 @@ resource "terraform_data" "main" {
 
 # }
 
-
-
-
-# resource "aws_autoscaling_policy" "catalogue" {
-#   autoscaling_group_name = aws_autoscaling_group.catalogue.name
+# resource "aws_autoscaling_policy" "main" {
+#   autoscaling_group_name = aws_autoscaling_group.main.name
 #   name                   = "${local.common_name}-ASG_policy"
 #   policy_type            = "TargetTrackingScaling"  
 #   estimated_instance_warmup = 120
@@ -187,25 +185,25 @@ resource "terraform_data" "main" {
 
 #   action {
 #     type             = "forward"
-#     target_group_arn = aws_lb_target_group.catalogue.arn
+#     target_group_arn = aws_lb_target_group.main.arn
 #   }
 
 #   condition {
 #     host_header {
-#       values = ["catalogue.backent-alb-${var.environment}.${var.domain_name}"]
+#       values = ["${var.component}.backent-alb-${var.environment}.${var.domain_name}"]
 #     }
 #   }
 # }
 
-# resource "terraform_data" "catalogue_delete" {
+# resource "terraform_data" "main" {
 #   triggers_replace = [
-#     aws_instance.catalogue.id
+#     aws_instance.main.id
 #   ]
-#   depends_on = [aws_autoscaling_policy.catalogue]
+#   depends_on = [aws_autoscaling_policy.main]
 
 
 #   provisioner "local-exec" {
-#     command = "aws ec2 terminate-instances --instance-ids ${aws_instance.catalogue.id}"
+#     command = "aws ec2 terminate-instances --instance-ids ${aws_instance.main.id}"
     
 #   }
 # }
