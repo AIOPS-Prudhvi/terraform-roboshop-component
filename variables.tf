@@ -26,3 +26,7 @@ variable "domain_name" {
 variable "component" {
     type = string
 }
+
+variable "rule_priority" {
+    #type = string
+}
